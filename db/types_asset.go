@@ -171,7 +171,10 @@ func GetAssetsByDetails[H Handle](h H, creators []string, prefixes []string, inc
 	return &list, nil
 }
 
-func GetAssetsByDetailsPaginated[H Handle](h H, creators []string, prefixes []string, include []uint64, exclude []uint64, start uint64, limit uint64, order string, search string, propFilters map[string][]string, hideBlanks string, st TableKeySlice) (*[]Asset, error) {
+// GetAssetsByDetailsPaginated pages through a collection's assets. hiddenImages
+// leaves out assets whose image_url contains any of its entries (a CID or a full
+// image URL), as a collection's unrevealed placeholder is hidden.
+func GetAssetsByDetailsPaginated[H Handle](h H, creators []string, prefixes []string, include []uint64, exclude []uint64, start uint64, limit uint64, order string, search string, propFilters map[string][]string, hiddenImages []string, st TableKeySlice) (*[]Asset, error) {
 	const op errors.Op = "GetAssetsByDetailsPaginated"
 	data := []interface{}{}
 	query := fmt.Sprintf(
@@ -244,10 +247,9 @@ func GetAssetsByDetailsPaginated[H Handle](h H, creators []string, prefixes []st
 		}
 	}
 
-	if hideBlanks != "" {
-		data = append(data, hideBlanks)
-		query += " and image_url != ?"
-	}
+	hiddenClause, hiddenArgs := hiddenImagesClause(hiddenImages)
+	query += hiddenClause
+	data = append(data, hiddenArgs...)
 
 	data = append(data, []interface{}{start, limit}...)
 	query += fmt.Sprintf(" order by id %v limit ?, ?", order)

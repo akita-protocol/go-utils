@@ -28,10 +28,13 @@ type Collection struct {
 	Avatar      *uint64            `structs:"avatar,omitempty" db:"avatar" json:"avatar,omitempty"`
 	Network     *BlockchainNetwork `structs:"network,omitempty" db:"network" json:"network,omitempty"`
 	Explicit    *bool              `structs:"explicit,omitempty" db:"explicit" json:"explicit,omitempty"`
+	// UnrevealedImage is the ARC-53 collection's unrevealed_image: the image
+	// every not-yet-revealed collectible shows (ipfs://<cid>).
+	UnrevealedImage *string `structs:"unrevealed_image,omitempty" db:"unrevealed_image" json:"unrevealed_image,omitempty"`
 }
 
 func CollectionTableKeys() []string {
-	return []string{"id", "nfd_id", "name", "description", "banner", "avatar", "network", "explicit"}
+	return []string{"id", "nfd_id", "name", "description", "banner", "avatar", "network", "explicit", "unrevealed_image"}
 }
 
 func GetCollection[H Handle](h H, id string) (*Collection, error) {
