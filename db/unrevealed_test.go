@@ -30,18 +30,20 @@ func TestImageCID(t *testing.T) {
 	}
 }
 
-func TestUnrevealedImageCID(t *testing.T) {
-	extras := []CollectionExtras{
-		{Key: "website", Value: "https://akita.community"},
-		{Key: "Unrevealed_Image", Value: "ipfs://" + placeholderCID},
-	}
-	if got := UnrevealedImageCID(extras); got != placeholderCID {
+func TestCollectionUnrevealedImageCID(t *testing.T) {
+	image := "ipfs://" + placeholderCID
+	if got := (&Collection{UnrevealedImage: &image}).UnrevealedImageCID(); got != placeholderCID {
 		t.Fatalf("UnrevealedImageCID = %q, want %q", got, placeholderCID)
 	}
-	if got := UnrevealedImageCID(nil); got != "" {
-		t.Fatalf("UnrevealedImageCID(nil) = %q, want empty", got)
+	if got := (&Collection{}).UnrevealedImageCID(); got != "" {
+		t.Fatalf("a collection without the field names no CID, got %q", got)
 	}
-	if got := UnrevealedImageCID([]CollectionExtras{{Key: "unrevealed_image", Value: "https://example.com/x.png"}}); got != "" {
+	var none *Collection
+	if got := none.UnrevealedImageCID(); got != "" {
+		t.Fatalf("a nil collection names no CID, got %q", got)
+	}
+	other := "https://example.com/x.png"
+	if got := (&Collection{UnrevealedImage: &other}).UnrevealedImageCID(); got != "" {
 		t.Fatalf("a non-IPFS value names no CID, got %q", got)
 	}
 }

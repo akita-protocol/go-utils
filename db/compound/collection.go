@@ -461,7 +461,7 @@ func GetCollectionAssetIDs[H db.Handle](h H, collectionID string) (*[]uint64, er
 
 // GetCollectionAssetsPaginated pages through a collection's assets. Unless
 // showHidden is set, it leaves out the collectibles that still show the
-// collection's unrevealed image (its ARC-53 extras' unrevealed_image) and the
+// collection's unrevealed image (its ARC-53 unrevealed_image) and the
 // image named by the collection's hide_blanks setting.
 func GetCollectionAssetsPaginated[H db.Handle](h H, collectionID string, start uint64, limit uint64, order string, search string, propFilters map[string][]string, showHidden bool) (*[]db.Asset, error) {
 	const op errors.Op = "GetCollectionAssetsPaginated"
@@ -496,12 +496,12 @@ func GetCollectionAssetsPaginated[H db.Handle](h H, collectionID string, start u
 		}()
 
 		go func() {
-			extras, err := db.GetCollectionExtras(h, collectionID)
+			col, err := db.GetCollection(h, collectionID)
 			if err != nil && !db.ErrNoRows(err) {
 				rChan <- err
 				return
 			}
-			rChan <- extras
+			rChan <- col
 		}()
 	}
 
@@ -521,11 +521,9 @@ func GetCollectionAssetsPaginated[H db.Handle](h H, collectionID string, start u
 			if result != nil && result.HideBlanks != nil && *result.HideBlanks != "" {
 				hiddenImages = append(hiddenImages, *result.HideBlanks)
 			}
-		case *[]db.CollectionExtras:
-			if result != nil {
-				if cid := db.UnrevealedImageCID(*result); cid != "" {
-					hiddenImages = append(hiddenImages, cid)
-				}
+		case *db.Collection:
+			if cid := result.UnrevealedImageCID(); cid != "" {
+				hiddenImages = append(hiddenImages, cid)
 			}
 		case error:
 			errs = append(errs, result)

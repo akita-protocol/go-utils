@@ -1,18 +1,11 @@
 package db
 
 import (
+	"fmt"
 	"strings"
-)
 
-// UnrevealedImageExtraKey is the ARC-53 collection extras key that names the
-// image every not-yet-revealed collectible in the collection shows, as an IPFS
-// URL (ipfs://<cid>), a gateway URL (https://host/ipfs/<cid>) or a bare CID.
-//
-// ARC-19 collections are often minted with every reserve pointing at one
-// placeholder metadata file and revealed one by one later. Naming that
-// placeholder's image lets clients leave the unrevealed collectibles out of
-// collection grids.
-const UnrevealedImageExtraKey = "unrevealed_image"
+	"github.com/akita-protocol/go-utils/errors"
+)
 
 // ImageCID returns the IPFS CID an image reference names, or "" when it names
 // none. It accepts ipfs://<cid>, any https URL with /ipfs/<cid> or a
@@ -62,15 +55,29 @@ func isCID(s string) bool {
 	return strings.HasPrefix(s, "Qm") || s[0] == 'b' || s[0] == 'k'
 }
 
-// UnrevealedImageCID returns the CID of a collection's unrevealed image, read
-// from its extras, or "" when the collection names none.
-func UnrevealedImageCID(extras []CollectionExtras) string {
-	for _, extra := range extras {
-		if strings.EqualFold(strings.TrimSpace(extra.Key), UnrevealedImageExtraKey) {
-			return ImageCID(extra.Value)
-		}
+// UnrevealedImageCID returns the CID of the collection's unrevealed image, or
+// "" when it names none.
+//
+// ARC-19 collections are often minted with every reserve pointing at one
+// placeholder metadata file and revealed one by one later. The ARC-53
+// collection field unrevealed_image names that placeholder's image so clients
+// can leave the unrevealed collectibles out of collection grids.
+func (c *Collection) UnrevealedImageCID() string {
+	if c == nil || c.UnrevealedImage == nil {
+		return ""
 	}
-	return ""
+	return ImageCID(*c.UnrevealedImage)
+}
+
+// ClearCollectionUnrevealedImage sets a collection's unrevealed_image to NULL,
+// which Update can't do because it leaves out nil fields.
+func ClearCollectionUnrevealedImage[H Handle](h H, id string) error {
+	const op errors.Op = "ClearCollectionUnrevealedImage"
+	query := fmt.Sprintf("update %s.collections set unrevealed_image = null where id = ?", NFDDatabase())
+	if _, err := h.Exec(query, id); err != nil {
+		return errors.E(pkg, op, err)
+	}
+	return nil
 }
 
 // escapeLike makes s match itself literally in a LIKE pattern, with MySQL's
